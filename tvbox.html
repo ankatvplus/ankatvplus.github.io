@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Web Kısayolu v4</title>
+<style>
+@charset "utf-8";
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#0a1016;color:#e8eef5;font-family:"Segoe UI","Noto Sans","DejaVu Sans","Liberation Sans",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:18px;max-width:1280px;margin:0 auto}
+button,input{font-family:inherit}
+.hidden{display:none!important}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.brand{font-size:clamp(20px,2.6vw,30px);font-weight:800}
+.brand .ver{font-size:.5em;vertical-align:middle;background:#1f6f5c;color:#d9fff4;padding:3px 10px;border-radius:999px;margin-left:8px}
+.card{background:#121a24;border:1px solid #223044;border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:260px}
+.field label{font-size:.85em;color:#93a4b8}
+input[type=text]{width:100%;background:#0b131c;border:2px solid #2b3d52;border-radius:12px;padding:14px 16px;font-size:1.35rem;color:#fff;outline:none}
+input[type=text]::placeholder{color:#51657c}
+button{cursor:pointer;border-radius:12px;border:2px solid transparent;font-size:1.08rem;font-weight:700;padding:12px 18px;background:#1b2736;color:#e8eef5;border-color:#2b3d52}
+button:active{transform:scale(.97)}
+button.primary{background:#12b886;color:#04231a;border-color:#12b886}
+button.copy{background:#ffcc00;color:#1a1400;border-color:#ffcc00;font-size:clamp(18px,2vw,24px);padding:14px 26px}
+button.ghost{background:#182432}
+button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outline-offset:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.chips .muted{color:#93a4b8;font-size:.9rem}
+.chip{padding:8px 14px;font-size:.98rem;border-radius:999px;background:#182432;border-color:#2b3d52}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.status{margin-left:auto;font-size:.95rem;color:#9fb3c8}
+.status.err{color:#ff7b7b}
+.status.ok{color:#6ee7b7}
+.keyboard{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.krow{display:flex;gap:8px;flex-wrap:wrap}
+.key{min-width:54px;height:54px;padding:0 14px;font-size:1.25rem;background:#1b2736;border:2px solid #33465c;border-radius:10px}
+.key.wide{min-width:auto;font-size:1rem}
+#viewer{max-height:56vh;overflow:auto;padding:8px 10px;border-radius:12px;background:#0b131c;border:1px solid #1d2b3b;min-height:180px;font-size:1.12rem;line-height:1.55}
+#viewer.raw{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Consolas,Menlo,monospace;user-select:text}
+#viewer.html-preview a{color:#7fd0ff}
+#viewer.html-preview img{max-width:100%;height:auto}
+#viewer .empty{color:#93a4b8}
+#viewer.m3u-list{display:flex;flex-direction:column;gap:10px}
+.m3u-sum{color:#93a4b8;font-size:.95rem}
+.channel{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:#16222f;border:2px solid #2a3c50;border-radius:12px;padding:11px 15px;font-weight:400}
+.channel .grp{color:#ffcc00;font-size:.78rem;font-weight:800;text-transform:uppercase}
+.channel .name{font-weight:800;font-size:1.12rem;color:#e8eef5}
+.channel .url{color:#8fd3ff;font-size:.88rem;word-break:break-all;font-family:ui-monospace,Consolas,monospace}
+#viewer .err-title{font-size:1.3rem;font-weight:800;color:#ff7b7b;margin-bottom:6px}
+#viewer .err-url{color:#8fd3ff;word-break:break-all;margin-bottom:6px}
+#viewer .err-msg{color:#ffd0d0;margin-bottom:10px}
+#viewer ul{margin:0;padding-left:22px;color:#b9c8d8}
+#viewer li{margin:4px 0}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#ffcc00;color:#1a1400;font-weight:800;padding:13px 26px;border-radius:999px;font-size:1.08rem;opacity:0;pointer-events:none;transition:all .22s;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#viewer.dir-list{display:flex;flex-direction:column;gap:8px}
+.dir-sum{color:#93a4b8;font-size:.95rem;margin-bottom:4px}
+.dir-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#16222f;border:2px solid #2a3c50;border-radius:12px;padding:10px 14px}
+.dir-item .icon{font-size:1.5rem;flex-shrink:0;width:2rem;text-align:center}
+.dir-item .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dir-item .dname{font-weight:700;font-size:1.05rem;color:#e8eef5;word-break:break-all}
+.dir-item .dmeta{font-size:.82rem;color:#8fa4b8;word-break:break-all}
+.dir-actions{display:flex;gap:8px;flex-shrink:0}
+.dir-btn{padding:8px 14px;font-size:.95rem;border-radius:10px;font-weight:700;border:2px solid #2b3d52;background:#1b2736;color:#e8eef5}
+.dir-btn.open{background:#12b886;color:#04231a;border-color:#12b886}
+.dir-btn.dl{background:#4c6ef5;color:#fff;border-color:#4c6ef5}
+.up-item{background:#1a2836;border-color:#2f465e}
+.up-item .icon{color:#ffcc00}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">📺 TV Web Kısayolu <span class="ver">v4</span></div>
+  <button id="btnFullscreen" class="ghost">⛶ Tam Ekran</button>
+</header>
+
+<section class="card">
+  <div class="row">
+    <div class="field">
+      <label for="addr">Adres (IP:Port veya tam URL)</label>
+      <input id="addr" type="text" placeholder="192.168.1.50:8080  veya  https://site.com/kanallar.m3u" autocomplete="off" spellcheck="false">
+    </div>
+    <button id="btnLoad" class="primary">BAĞLAN</button>
+  </div>
+  <div class="chips">
+    <span class="muted">Hızlı doldur:</span>
+    <button class="chip" data-fill="192.168.1.">192.168.1.</button>
+    <button class="chip" data-fill="192.168.0.">192.168.0.</button>
+    <button class="chip" data-fill="127.0.0.1:8080">127.0.0.1:8080</button>
+    <button class="chip" data-fill="https://">https://</button>
+    <button class="chip" id="btnKeyboard">⌨ Ekran Klavyesi</button>
+  </div>
+  <div id="keyboard" class="keyboard hidden"></div>
+</section>
+
+<section class="card toolbar">
+  <button id="btnCopy" class="copy">📋 METNİ KOPYALA</button>
+  <button id="btnReload" class="ghost">↻ Yenile</button>
+  <button id="btnToggleRaw" class="ghost hidden">📄 Ham Metin</button>
+  <button id="btnClear" class="ghost">✕ Temizle</button>
+  <div id="status" class="status" role="status">Hazır</div>
+</section>
+
+<section class="card">
+  <div id="viewer" tabindex="0"></div>
+</section>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var addrEl = $('addr'), viewer = $('viewer'), statusEl = $('status'),
+      toastEl = $('toast'), kbEl = $('keyboard'),
+      btnToggleRaw = $('btnToggleRaw'), btnKeyboard = $('btnKeyboard');
+  var state = { text: '', url: '', type: '', view: '', entries: [], dirEntries: [] };
+  var lastInput = null;
+  var toastTimer = null;
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function toast(msg, ms){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, ms || 2200);
+  }
+  function setStatus(msg, isErr, isOk){
+    statusEl.textContent = msg;
+    statusEl.className = 'status';
+    if (isErr) statusEl.className = 'status err';
+    else if (isOk) statusEl.className = 'status ok';
+  }
+  function lsGet(k, d){ try { var v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } }
+  function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+
+  function normalizeUrl(input){
+    var s = (input || '').trim();
+    if (!s) return null;
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^[\w.-]+(:\d+)?(\/.*)?$/.test(s)) return 'http://' + s;
+    return null;
+  }
+  function saveLast(){ lsSet('tvweb4_addr', addrEl.value.trim()); }
+
+  function detectType(text, url){
+    var clean = url.split('?')[0].toLowerCase();
+    if (/^\s*#EXTM3U/i.test(text) || /\.m3u8?$/.test(clean)) return 'm3u';
+    if (/(<!doctype\s+html|<html[\s>]|<body[\s>]|<head[\s>])/i.test(text)) return 'html';
+    return 'txt';
+  }
+  function parseM3U(text){
+    var out = [], lines = text.split(/\r?\n/), pending = null;
+    for (var i = 0; i < lines.length; i++){
+      var line = lines[i].trim();
+      if (!line) continue;
+      if (line.indexOf('#EXTINF') === 0){
+        var name = '';
+        var comma = line.lastIndexOf(',');
+        if (comma !== -1) name = line.slice(comma + 1).trim();
+        var gm = line.match(/group-title="([^"]*)"/i);
+        pending = { name: name || 'İsimsiz kanal', group: gm ? gm[1] : '', url: '' };
+      } else if (line.charAt(0) === '#'){
+        /* yorum */
+      } else if (pending){
+        pending.url = line; out.push(pending); pending = null;
+      } else {
+        out.push({ name: line, group: '', url: line });
+      }
+    }
+    return out;
+  }
+  function parseDirListing(html, baseUrl){
+    try {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var links = doc.getElementsByTagName('a');
+      if (!links.length) return null;
+      var out = [], seen = {};
+      for (var i = 0; i < links.length; i++){
+        var href = links[i].getAttribute('href');
+        if (!href) continue;
+        if (href.charAt(0) === '#' || /^(javascript:|mailto:|tel:)/i.test(href)) continue;
+        if (/^\.\.?\/?$/.test(href)) continue;
+        if (href.indexOf('?') === 0) continue;
+        var abs;
+        try { abs = new URL(href, baseUrl).href; } catch(e){ continue; }
+        if (seen[abs]) continue;
+        var a = document.createElement('a');
+        a.href = abs;
+        var name = decodeURIComponent(a.pathname.split('/').pop() || href);
+        var isDir = (href.charAt(href.length - 1) === '/') || /\/$/.test(a.pathname);
+        if (!name) continue;
+        seen[abs] = true;
+        out.push({ name: name, href: abs, isDir: isDir });
+      }
+      if (!out.length) return null;
+      return out;
+    } catch(e){ return null; }
+  }
+  function fileIcon(name, isDir){
+    if (isDir) return '📁';
+    var ext = (name.split('.').pop() || '').toLowerCase();
+    if (/^(mp4|mkv|avi|mov|webm|flv|m4v|ts|mpg|mpeg)$/.test(ext)) return '🎬';
+    if (/^(mp3|wav|flac|aac|ogg|m4a|wma)$/.test(ext)) return '🎵';
+    if (/^(jpg|jpeg|png|gif|bmp|webp|svg|ico)$/.test(ext)) return '🖼';
+    if (/^(m3u|m3u8|txt|log|json|xml|html?|css|js|md|csv|srt|vtt)$/.test(ext)) return '📄';
+    if (/^(zip|rar|7z|tar|gz|apk|exe|iso)$/.test(ext)) return '📦';
+    return '📄';
+  }
+  function fileSizeLabel(name, isDir){
+    if (isDir) return 'Klasör';
+    var ext = (name.split('.').pop() || '').toLowerCase();
+    if (/^(m3u|m3u8|txt|log|json|xml|html?|css|js|md|csv|srt|vtt)$/.test(ext)) return 'Metin dosyası';
+    if (/^(mp4|mkv|avi|mov|webm|flv|m4v|ts|mpg|mpeg)$/.test(ext)) return 'Video';
+    if (/^(mp3|wav|flac|aac|ogg|m4a|wma)$/.test(ext)) return 'Ses';
+    if (/^(jpg|jpeg|png|gif|bmp|webp|svg|ico)$/.test(ext)) return 'Resim';
+    if (/^(zip|rar|7z|tar|gz|apk|exe|iso)$/.test(ext)) return 'Arşiv / Paket';
+    return 'Dosya';
+  }
+
+  function renderEmpty(){
+    viewer.className = '';
+    viewer.innerHTML = '<div class="empty">Henüz içerik yüklenmedi.<br>1) Üstteki alana IP:Port (örn. 192.168.1.50:8080) veya tam URL yaz.<br>2) BAĞLAN düğmesine bas.<br>3) Dizin listesinde kumanda ile gez: OK ile klasöre gir, ⬇ İndir ile dosyayı indir.<br>Kumanda: yön tuşlarıyla gez, OK ile seç, Backspace ile üst dizine dön.</div>';
+  }
+  function updateToggle(){
+    if (!state.text || state.type === 'txt' || state.type === 'dir'){ btnToggleRaw.classList.add('hidden'); return; }
+    btnToggleRaw.classList.remove('hidden');
+    btnToggleRaw.textContent = (state.view === 'raw') ? (state.type === 'm3u' ? '📺 Kanal Listesi' : '👁 Önizleme') : '📄 Ham Metin';
+  }
+  function renderM3U(){
+    viewer.className = 'm3u-list';
+    var sum = document.createElement('div');
+    sum.className = 'm3u-sum';
+    sum.textContent = state.entries.length + ' kanal • Kopyalamak için kanala OK ile bas';
+    viewer.appendChild(sum);
+    for (var i = 0; i < state.entries.length; i++){
+      (function(entry){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'channel';
+        b.title = 'Kopyala: ' + entry.url;
+        var html = '';
+        if (entry.group) html += '<span class="grp">' + esc(entry.group) + '</span>';
+        html += '<span class="name">' + esc(entry.name) + '</span>';
+        html += '<span class="url">' + esc(entry.url) + '</span>';
+        b.innerHTML = html;
+        b.addEventListener('click', function(){ copyText(entry.url, 'Kanal bağlantısı kopyalandı ✓'); });
+        viewer.appendChild(b);
+      })(state.entries[i]);
+    }
+  }
+  function renderHTML(){
+    viewer.className = 'html-preview';
+    try {
+      var doc = new DOMParser().parseFromString(state.text, 'text/html');
+      var nodes = doc.body.childNodes;
+      for (var i = 0; i < nodes.length; i++){
+        viewer.appendChild(document.importNode(nodes[i], true));
+      }
+    } catch(e){
+      viewer.className = 'raw';
+      viewer.textContent = state.text;
+    }
+  }
+  function renderDir(){
+    viewer.className = 'dir-list';
+    var sum = document.createElement('div');
+    sum.className = 'dir-sum';
+    sum.textContent = state.dirEntries.length + ' öğe • OK ile aç / indir • Backspace ile üst dizine dön';
+    viewer.appendChild(sum);
+
+    var base = state.url;
+    var canGoUp = false;
+    try {
+      var u = new URL(base);
+      canGoUp = u.pathname.replace(/\/+$/, '') !== '';
+    } catch(e){}
+
+    if (canGoUp){
+      var up = document.createElement('button');
+      up.type = 'button'; up.className = 'dir-item up-item';
+      up.innerHTML = '<span class="icon">⬆</span><span class="info"><span class="dname">Üst Dizine Dön</span><span class="dmeta">' + esc(base) + '</span></span>';
+      up.addEventListener('click', function(){
+        try {
+          var u2 = new URL(base);
+          u2.pathname = u2.pathname.replace(/[^\/]+\/?$/, '');
+          addrEl.value = u2.href;
+          loadUrl(u2.href);
+        } catch(e){}
+      });
+      viewer.appendChild(up);
+    }
+
+    for (var i = 0; i < state.dirEntries.length; i++){
+      (function(item){
+        var row = document.createElement('div');
+        row.className = 'dir-item';
+        var icon = document.createElement('span');
+        icon.className = 'icon';
+        icon.textContent = fileIcon(item.name, item.isDir);
+        var info = document.createElement('span');
+        info.className = 'info';
+        info.innerHTML = '<span class="dname">' + esc(item.name) + '</span>' +
+                         '<span class="dmeta">' + esc(item.isDir ? 'Klasör' : fileSizeLabel(item.name, false)) + '</span>';
+        row.appendChild(icon);
+        row.appendChild(info);
+        var actions = document.createElement('span');
+        actions.className = 'dir-actions';
+
+        if (item.isDir){
+          var openBtn = document.createElement('button');
+          openBtn.type = 'button'; openBtn.className = 'dir-btn open';
+          openBtn.textContent = '📂 Aç';
+          openBtn.addEventListener('click', function(e){
+            e.stopPropagation();
+            addrEl.value = item.href;
+            loadUrl(item.href);
+          });
+          actions.appendChild(openBtn);
+          row.addEventListener('click', function(){
+            addrEl.value = item.href;
+            loadUrl(item.href);
+          });
+        } else {
+          var dlBtn = document.createElement('button');
+          dlBtn.type = 'button'; dlBtn.className = 'dir-btn dl';
+          dlBtn.textContent = '⬇ İndir';
+          dlBtn.addEventListener('click', function(e){
+            e.stopPropagation();
+            triggerDownload(item.href, item.name);
+          });
+          actions.appendChild(dlBtn);
+          row.addEventListener('click', function(){ triggerDownload(item.href, item.name); });
+        }
+        row.appendChild(actions);
+        viewer.appendChild(row);
+      })(state.dirEntries[i]);
+    }
+  }
+  function triggerDownload(url, filename){
+    try {
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename || '';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ document.body.removeChild(a); }, 100);
+      toast('İndirme başlatıldı: ' + (filename || 'dosya'));
+    } catch(e){
+      toast('İndirme başlatılamadı', 3000);
+    }
+  }
+  function render(){
+    viewer.innerHTML = '';
+    viewer.className = '';
+    if (!state.text && state.type !== 'dir'){ renderEmpty(); updateToggle(); return; }
+    if (state.type === 'dir'){ renderDir(); }
+    else if (state.view === 'raw' || state.type === 'txt'){
+      viewer.className = 'raw';
+      viewer.textContent = state.text;
+    }
+    else if (state.type === 'm3u'){ renderM3U(); }
+    else { renderHTML(); }
+    updateToggle();
+  }
+  function applyText(text, url){
+    state.text = text; state.url = url;
+    state.dirEntries = [];
+    var dir = parseDirListing(text, url);
+    if (dir && dir.length){
+      if (!/^\s*#EXTM3U/i.test(text)){
+        state.type = 'dir'; state.dirEntries = dir; state.view = 'list';
+        render(); return;
+      }
+    }
+    state.type = detectType(text, url);
+    if (state.type === 'm3u'){ state.entries = parseM3U(text); state.view = state.entries.length ? 'list' : 'raw'; }
+    else if (state.type === 'html') state.view = 'preview';
+    else state.view = 'raw';
+    render();
+  }
+  function showError(url, err){
+    viewer.className = 'error';
+    viewer.innerHTML =
+      '<div class="err-title">⚠ Yüklenemedi</div>' +
+      '<div class="err-url">' + esc(url) + '</div>' +
+      '<div class="err-msg">' + esc(err && err.message ? err.message : String(err)) + '</div>' +
+      '<ul>' +
+      '<li>Adres doğru mu? Tarayıcı adres çubuğuna doğrudan yazınca açılıyor mu?</li>' +
+      '<li>Sunucu açık mı? IP ve port doğru mu?</li>' +
+      '<li>TV Box ile sunucu aynı ağda mı?</li>' +
+      '<li>Sunucu CORS izni vermeli (<code>Access-Control-Allow-Origin: *</code>). Aksi hâlde tarayıcı dosyayı okumaz.</li>' +
+      '<li>HTTPS sayfasından HTTP sunucuya bağlanılamaz. Sunucuyu HTTPS yapın veya sayfayı HTTP üzerinden açın.</li>' +
+      '</ul>';
+    updateToggle();
+  }
+
+  /* XHR tabanlı yükleme — tüm tarayıcılarda çalışır */
+  function xhrLoad(url, cb){
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.timeout = 20000;
+      xhr.onreadystatechange = function(){
+        if (xhr.readyState === 4){
+          if (xhr.status >= 200 && xhr.status < 300){
+            cb(null, xhr.responseText);
+          } else if (xhr.status === 0){
+            cb(new Error('Ağ hatası / CORS engeli'));
+          } else {
+            cb(new Error('HTTP ' + xhr.status + ' ' + (xhr.statusText || '')));
+          }
+        }
+      };
+      xhr.onerror = function(){ cb(new Error('Ağ hatası / CORS engeli')); };
+      xhr.ontimeout = function(){ cb(new Error('Zaman aşımı (20 sn)')); };
+      xhr.send();
+    } catch(e){ cb(e); }
+  }
+  function loadUrl(url){
+    setStatus('Yükleniyor…');
+    xhrLoad(url, function(err, text){
+      if (err){
+        state = { text: '', url: url, type: '', view: '', entries: [], dirEntries: [] };
+        showError(url, err);
+        setStatus('Hata: ' + (err && err.message ? err.message : 'yüklenemedi'), true);
+        return;
+      }
+      applyText(text, url);
+      saveLast();
+      var chars = text.length.toLocaleString ? text.length.toLocaleString('tr-TR') : String(text.length);
+      var lines = text.split(/\r?\n/).length;
+      setStatus('Yüklendi • ' + chars + ' karakter • ' + lines + ' satır', false, true);
+    });
+  }
+  function copyText(text, okMsg){
+    if (!text){ toast('Kopyalanacak metin yok'); return; }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '0';
+      ta.style.width = '1px'; ta.style.height = '1px'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(e){ ok = false; }
+      document.body.removeChild(ta);
+      if (ok) toast(okMsg || 'Kopyalandı ✓');
+      else toast('Kopyalanamadı — metni elle seçip kopyalamayı deneyin', 3200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast(okMsg || 'Kopyalandı ✓'); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  var KEY_ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm', '.:/-_@'];
+  function buildKeyboard(){
+    for (var r = 0; r < KEY_ROWS.length; r++){
+      var row = document.createElement('div'); row.className = 'krow';
+      var chars = KEY_ROWS[r];
+      for (var c = 0; c < chars.length; c++){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'key'; b.textContent = chars.charAt(c); b.setAttribute('data-k', chars.charAt(c));
+        row.appendChild(b);
+      }
+      kbEl.appendChild(row);
+    }
+    var r2 = document.createElement('div'); r2.className = 'krow';
+    var extras = [['back', '⌫ Sil'], ['space', '␣ Boşluk'], ['close', '✓ Kapat']];
+    for (var i = 0; i < extras.length; i++){
+      var b2 = document.createElement('button');
+      b2.type = 'button'; b2.className = 'key wide'; b2.textContent = extras[i][1]; b2.setAttribute('data-k', extras[i][0]);
+      r2.appendChild(b2);
+    }
+    kbEl.appendChild(r2);
+  }
+  function kbdInsert(el, ch){
+    var s = (typeof el.selectionStart === 'number') ? el.selectionStart : el.value.length;
+    var e = (typeof el.selectionEnd === 'number') ? el.selectionEnd : el.value.length;
+    el.value = el.value.slice(0, s) + ch + el.value.slice(e);
+    try { el.setSelectionRange(s + ch.length, s + ch.length); } catch(err){}
+  }
+  function kbdBack(el){
+    var s = (typeof el.selectionStart === 'number') ? el.selectionStart : el.value.length;
+    var e = (typeof el.selectionEnd === 'number') ? el.selectionEnd : el.value.length;
+    if (s === e && s > 0) s -= 1;
+    el.value = el.value.slice(0, s) + el.value.slice(e);
+    try { el.setSelectionRange(s, s); } catch(err){}
+  }
+  function hideKeyboard(){
+    kbEl.classList.add('hidden');
+    btnKeyboard.textContent = '⌨ Ekran Klavyesi';
+  }
+  btnKeyboard.addEventListener('click', function(){
+    if (kbEl.classList.contains('hidden')){
+      kbEl.classList.remove('hidden');
+      btnKeyboard.textContent = '⌨ Klavyeyi Gizle';
+      if (!lastInput) lastInput = addrEl;
+    } else { hideKeyboard(); }
+  });
+  kbEl.addEventListener('click', function(e){
+    var t = e.target;
+    while (t && t !== kbEl && !(t.className && t.className.indexOf('key') !== -1)){
+      t = t.parentNode;
+    }
+    if (!t || t === kbEl) return;
+    var k = t.getAttribute('data-k');
+    if (k === 'close'){ hideKeyboard(); return; }
+    var el = lastInput;
+    if (!el){ toast('Önce adres alanına gelin'); return; }
+    if (k === 'space') kbdInsert(el, ' ');
+    else if (k === 'back') kbdBack(el);
+    else kbdInsert(el, k);
+  });
+
+  document.addEventListener('focusin', function(e){
+    if (e.target && e.target.tagName === 'INPUT') lastInput = e.target;
+  });
+  addrEl.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); $('btnLoad').click(); }
+  });
+
+  viewer.addEventListener('click', function(e){
+    if (state.type !== 'html' || state.view !== 'preview') return;
+    var t = e.target;
+    while (t && t !== viewer && t.tagName !== 'A'){ t = t.parentNode; }
+    if (!t || t.tagName !== 'A') return;
+    var href = t.getAttribute('href');
+    if (!href) return;
+    if (href.indexOf('#') === 0){ e.preventDefault(); return; }
+    if (/^(javascript:|mailto:|tel:)/i.test(href)) return;
+    e.preventDefault();
+    var next = null;
+    try { next = new URL(href, state.url).href; } catch(err){ return; }
+    addrEl.value = next;
+    loadUrl(next);
+  });
+
+  function visibleFocusables(){
+    var all = document.querySelectorAll('button, input, [tabindex="0"], a[href]');
+    var out = [];
+    for (var i = 0; i < all.length; i++){
+      var el = all[i];
+      if (el.disabled) continue;
+      var p = el;
+      var hidden = false;
+      while (p && p !== document.body){
+        if (p.className && ('' + p.className).indexOf('hidden') !== -1){ hidden = true; break; }
+        p = p.parentNode;
+      }
+      if (hidden) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      out.push(el);
+    }
+    return out;
+  }
+  function findNearest(fromEl, dir, els){
+    var f = fromEl.getBoundingClientRect();
+    var fx = f.left + f.width / 2, fy = f.top + f.height / 2;
+    var best = null, bestScore = Infinity;
+    for (var i = 0; i < els.length; i++){
+      var el = els[i];
+      if (el === fromEl) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var ok = false, along = 0, off = 0;
+      if (dir === 'right'){ ok = cx > fx + 2; along = cx - fx; off = Math.abs(cy - fy); }
+      else if (dir === 'left'){ ok = cx < fx - 2; along = fx - cx; off = Math.abs(cy - fy); }
+      else if (dir === 'down'){ ok = cy > fy + 2; along = cy - fy; off = Math.abs(cx - fx); }
+      else if (dir === 'up'){ ok = cy < fy - 2; along = fy - cy; off = Math.abs(cx - fx); }
+      if (!ok) continue;
+      var score = along + off * 3;
+      if (score < bestScore){ bestScore = score; best = el; }
+    }
+    return best;
+  }
+  document.addEventListener('keydown', function(e){
+    var key = e.key;
+    var dirs = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+    var dir = dirs[key];
+    var active = document.activeElement;
+
+    if ((key === 'Backspace' || key === 'Escape') && state.type === 'dir'){
+      if (active && active.tagName === 'INPUT') return;
+      e.preventDefault();
+      try {
+        var u = new URL(state.url);
+        if (u.pathname.replace(/\/+$/, '') !== ''){
+          u.pathname = u.pathname.replace(/[^\/]+\/?$/, '');
+          addrEl.value = u.href;
+          loadUrl(u.href);
+        }
+      } catch(err){}
+      return;
+    }
+    if (!dir){
+      if (key === 'Escape' || key === 'GoBack' || key === 'BrowserBack'){
+        if (!kbEl.className.indexOf('hidden') === -1){ e.preventDefault(); hideKeyboard(); return; }
+        if (active && active !== document.body){
+          var v = active;
+          while (v && v !== document.body && v !== viewer){ v = v.parentNode; }
+          if (v === viewer){ e.preventDefault(); $('btnCopy').focus(); }
+        }
+      }
+      return;
+    }
+    var els = visibleFocusables();
+    if (!els.length) return;
+    if (!active || active === document.body){ e.preventDefault(); els[0].focus(); return; }
+    if (active.tagName === 'INPUT'){
+      if (key === 'ArrowLeft' || key === 'ArrowRight'){
+        var pos = (typeof active.selectionStart === 'number') ? active.selectionStart : 0;
+        var end = (typeof active.selectionEnd === 'number') ? active.selectionEnd : pos;
+        var atEdge = (key === 'ArrowLeft') ? (pos === 0 && end === 0) : (pos === active.value.length && end === active.value.length);
+        if (!atEdge) return;
+      }
+      var nb = findNearest(active, dir, els);
+      if (nb){ e.preventDefault(); nb.focus(); }
+      return;
+    }
+    var next = findNearest(active, dir, els);
+    if (next){ e.preventDefault(); next.focus(); }
+  });
+
+  function toggleFullscreen(){
+    var el = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement){
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req){ toast('Tam ekran desteklenmiyor'); return; }
+      var p = req.call(el);
+      if (p && p.catch) p.catch(function(){ toast('Tam ekran başlatılamadı'); });
+    } else {
+      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) exit.call(document);
+    }
+  }
+  function updateFsLabel(){
+    $('btnFullscreen').textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? '⛶ Tam Ekrandan Çık' : '⛶ Tam Ekran';
+  }
+  document.addEventListener('fullscreenchange', updateFsLabel);
+  document.addEventListener('webkitfullscreenchange', updateFsLabel);
+
+  function init(){
+    buildKeyboard();
+    renderEmpty();
+    addrEl.value = lsGet('tvweb4_addr', '');
+    if (addrEl.value) setStatus('Son adres geri yüklendi — BAĞLAN\'a bas');
+
+    $('btnLoad').addEventListener('click', function(){
+      var raw = addrEl.value.trim();
+      if (!raw){ toast('Önce bir adres girin'); setStatus('Adres gerekli', true); addrEl.focus(); return; }
+      var url = normalizeUrl(raw);
+      if (!url){ toast('Geçersiz adres — IP:Port veya https://... girin', 3000); setStatus('Geçersiz adres', true); addrEl.focus(); return; }
+      saveLast();
+      loadUrl(url);
+    });
+    $('btnReload').addEventListener('click', function(){
+      if (!state.url){ toast('Yenilenecek içerik yok'); return; }
+      loadUrl(state.url);
+    });
+    $('btnCopy').addEventListener('click', function(){
+      if (!state.text){ toast('Önce BAĞLAN ile bir dosya yükleyin'); return; }
+      copyText(state.text, 'Metin kopyalandı ✓');
+    });
+    $('btnClear').addEventListener('click', function(){
+      state = { text: '', url: '', type: '', view: '', entries: [], dirEntries: [] };
+      renderEmpty(); updateToggle(); setStatus('Temizlendi');
+    });
+    btnToggleRaw.addEventListener('click', function(){
+      if (!state.text || state.type === 'txt' || state.type === 'dir') return;
+      state.view = (state.view === 'raw') ? (state.type === 'm3u' ? 'list' : 'preview') : 'raw';
+      render();
+    });
+    $('btnFullscreen').addEventListener('click', toggleFullscreen);
+
+    var chips = document.querySelectorAll('.chip[data-fill]');
+    for (var i = 0; i < chips.length; i++){
+      chips[i].addEventListener('click', function(){
+        var val = this.getAttribute('data-fill');
+        addrEl.value = val;
+        addrEl.focus();
+        try { addrEl.setSelectionRange(val.length, val.length); } catch(e){}
+      });
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>
