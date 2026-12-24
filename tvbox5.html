@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TV Web Kısayolu v9</title>
+<title>TV Web Kısayolu v10</title>
 <style>
 @charset "utf-8";
 *{box-sizing:border-box}
@@ -56,19 +56,20 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:5px sol
 #viewer li{margin:4px 0}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#ffcc00;color:#1a1400;font-weight:800;padding:13px 26px;border-radius:999px;font-size:1.08rem;opacity:0;pointer-events:none;transition:all .22s;z-index:50}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-#viewer.dir-list{display:flex;flex-direction:column;gap:8px}
+#viewer.dir-list{display:flex;flex-direction:column;gap:14px}
 .dir-sum{color:#93a4b8;font-size:.95rem;margin-bottom:4px}
-.dir-item{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;background:#16222f;border:2px solid #2a3c50;border-radius:12px;padding:12px 14px;overflow:hidden}
-.dir-item .top{display:flex;align-items:center;gap:10px;width:100%}
-.dir-item .icon{font-size:1.6rem;flex-shrink:0;width:2.2rem;text-align:center}
-.dir-item .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.dir-item .dname{font-weight:700;font-size:1.05rem;color:#e8eef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dir-item .dmeta{font-size:.82rem;color:#8fa4b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dir-actions{display:flex;gap:8px;flex-wrap:wrap;width:100%}
-.dir-btn{flex:1;min-width:110px;padding:11px 14px;font-size:1rem;border-radius:10px;font-weight:700;border:2px solid #2b3d52;background:#1b2736;color:#e8eef5;text-align:center}
+.dir-item{display:flex;flex-direction:column;align-items:stretch;gap:14px;width:100%;background:#16222f;border:2px solid #2a3c50;border-radius:14px;padding:16px 18px;overflow:hidden}
+.dir-item .top{display:flex;align-items:center;gap:12px;width:100%}
+.dir-item .icon{font-size:1.8rem;flex-shrink:0;width:2.4rem;text-align:center}
+.dir-item .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dir-item .dname{font-weight:700;font-size:1.08rem;color:#e8eef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dir-item .dmeta{font-size:.85rem;color:#8fa4b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dir-actions{display:flex;gap:12px;flex-wrap:wrap;width:100%}
+.dir-btn{flex:1 1 140px;min-width:140px;padding:14px 18px;font-size:1.05rem;border-radius:12px;font-weight:700;border:2px solid #2b3d52;background:#1b2736;color:#e8eef5;text-align:center;line-height:1.2}
 .dir-btn.open{background:#12b886;color:#04231a;border-color:#12b886}
 .dir-btn.dl{background:#4c6ef5;color:#fff;border-color:#4c6ef5}
 .dir-btn.copy{background:#ffcc00;color:#1a1400;border-color:#ffcc00}
+.dir-btn.link{background:#e8590c;color:#fff;border-color:#e8590c}
 .up-item{background:#1a2836;border-color:#2f465e}
 .up-item .icon{color:#ffcc00}
 #clipboard-panel{margin-top:12px;background:#0b131c;border:2px solid #ffcc00;border-radius:12px;padding:12px 14px;display:none}
@@ -76,15 +77,15 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:5px sol
 #clipboard-panel .cp-title{font-weight:800;color:#ffcc00;margin-bottom:8px;font-size:1.05rem;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 #clipboard-panel .cp-title .cp-name{color:#8fd3ff;font-size:.9rem;font-weight:400;word-break:break-all}
 #clipboard-panel textarea{width:100%;min-height:140px;max-height:40vh;background:#121a24;color:#e8eef5;border:2px solid #2b3d52;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:1rem;resize:vertical;outline:none}
-#clipboard-panel .cp-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-#clipboard-panel .cp-btn{padding:10px 16px;font-size:.98rem;border-radius:10px;font-weight:700;border:2px solid #2b3d52;background:#1b2736;color:#e8eef5}
+#clipboard-panel .cp-actions{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+#clipboard-panel .cp-btn{padding:12px 18px;font-size:1rem;border-radius:10px;font-weight:700;border:2px solid #2b3d52;background:#1b2736;color:#e8eef5;flex:1 1 140px;min-width:140px}
 #clipboard-panel .cp-btn.copy{background:#ffcc00;color:#1a1400;border-color:#ffcc00}
 #clipboard-panel .cp-btn.close{background:#182432}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">📺 TV Web Kısayolu <span class="ver">v9</span></div>
+  <div class="brand">📺 TV Web Kısayolu <span class="ver">v10</span></div>
   <button id="btnFullscreen" class="ghost">⛶ Tam Ekran</button>
 </header>
 
@@ -180,7 +181,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:5px sol
     if (/^[\w.-]+(:\d+)?(\/.*)?$/.test(s)) return 'http://' + s;
     return null;
   }
-  function saveLast(){ lsSet('tvweb9_addr', addrEl.value.trim()); }
+  function saveLast(){ lsSet('tvweb10_addr', addrEl.value.trim()); }
 
   function detectType(text, url){
     var clean = url.split('?')[0].toLowerCase();
@@ -377,6 +378,26 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:5px sol
     }
   }
 
+  /* ---------- Yeni sekmede aç ---------- */
+  function openInNewTab(url, filename){
+    toast('Bağlantı açılıyor…');
+    setStatus('Yeni sekmede açılıyor…');
+    try {
+      var w = window.open(url, '_blank');
+      if (w){
+        setStatus('Yeni sekmede açıldı — tarayıcı indirme menüsünü kullanın', false, true);
+        toast('Yeni sekmede açıldı — indirme menüsünü kullanın', 3000);
+      } else {
+        toast('Popup engellendi — bağlantı kopyalanıyor', 3000);
+        copyText(url, 'Bağlantı kopyalandı ✓ — tarayıcıya yapıştırıp açın');
+        setStatus('Popup engellendi — bağlantı kopyalandı', true);
+      }
+    } catch(e){
+      copyText(url, 'Bağlantı kopyalandı ✓ — tarayıcıya yapıştırıp açın');
+      setStatus('Bağlantı kopyalandı', true);
+    }
+  }
+
   /* ---------- İndirme (5 kademeli) ---------- */
   function triggerDownload(url, filename){
     var ext = (filename.split('.').pop() || '').toLowerCase();
@@ -425,7 +446,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:5px sol
     function copyLink(){
       copyText(url, 'Bağlantı kopyalandı ✓ — tarayıcıya yapıştırıp indirin');
       setStatus('İndirme engellendi — bağlantı kopyalandı', true);
-      toast('Bağlantı kopyalandı', 3000);
+      toast('İndirme engellendi — bağlantı panoya kopyalandı', 3500);
     }
     function tryAnchor(){
       try {
@@ -489,7 +510,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:5px sol
 
   function renderEmpty(){
     viewer.className = '';
-    viewer.innerHTML = '<div class="empty">Henüz içerik yüklenmedi.<br>1) Üstteki alana IP:Port (örn. 192.168.1.50:8080) veya tam URL yaz.<br>2) BAĞLAN düğmesine bas.<br>3) Dizin listesinde kumanda ile gez: OK ile klasöre gir, ⬇ İndir ile dosyayı indir, 👁 Panoda Göster ile metin içeriğini gör.<br>Kumanda: yön tuşlarıyla gez, OK ile seç, Backspace ile üst dizine dön.</div>';
+    viewer.innerHTML = '<div class="empty">Henüz içerik yüklenmedi.<br>1) Üstteki alana IP:Port (örn. 192.168.1.50:8080) veya tam URL yaz.<br>2) BAĞLAN düğmesine bas.<br>3) Dizin listesinde kumanda ile gez: OK ile klasöre gir, ⬇ İndir ile dosyayı indir, 🔗 Bağlantıyı Aç ile yeni sekmede aç.<br>Kumanda: yön tuşlarıyla gez, OK ile seç, Backspace ile üst dizine dön.</div>';
   }
   function updateToggle(){
     if (!state.text || state.type === 'txt' || state.type === 'dir'){ btnToggleRaw.classList.add('hidden'); return; }
@@ -534,7 +555,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:5px sol
     viewer.className = 'dir-list';
     var sum = document.createElement('div');
     sum.className = 'dir-sum';
-    sum.textContent = state.dirEntries.length + ' öğe • OK ile aç / indir • 👁 ile içerik gör • Backspace ile üst dizine dön';
+    sum.textContent = state.dirEntries.length + ' öğe • OK ile aç / indir • 🔗 ile yeni sekmede aç • Backspace ile üst dizine dön';
     viewer.appendChild(sum);
 
     var base = state.url;
@@ -600,6 +621,16 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:5px sol
             triggerDownload(item.href, item.name);
           });
           actions.appendChild(dlBtn);
+
+          var linkBtn = document.createElement('button');
+          linkBtn.type = 'button'; linkBtn.className = 'dir-btn link';
+          linkBtn.textContent = '🔗 Bağlantıyı Aç';
+          linkBtn.addEventListener('click', function(e){
+            e.stopPropagation();
+            e.preventDefault();
+            openInNewTab(item.href, item.name);
+          });
+          actions.appendChild(linkBtn);
 
           if (isTextFile(item.name)){
             var showBtn = document.createElement('button');
@@ -918,7 +949,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:5px sol
   function init(){
     buildKeyboard();
     renderEmpty();
-    addrEl.value = lsGet('tvweb9_addr', '');
+    addrEl.value = lsGet('tvweb10_addr', '');
     if (addrEl.value) setStatus('Son adres geri yüklendi — BAĞLAN\'a bas');
 
     $('btnLoad').addEventListener('click', function(){
