@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TV Web Kısayolu v6</title>
+<title>TV Web Kısayolu v7</title>
 <style>
 @charset "utf-8";
 *{box-sizing:border-box}
@@ -74,7 +74,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
 </head>
 <body>
 <header>
-  <div class="brand">📺 TV Web Kısayolu <span class="ver">v6</span></div>
+  <div class="brand">📺 TV Web Kısayolu <span class="ver">v7</span></div>
   <button id="btnFullscreen" class="ghost">⛶ Tam Ekran</button>
 </header>
 
@@ -158,7 +158,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
     if (/^[\w.-]+(:\d+)?(\/.*)?$/.test(s)) return 'http://' + s;
     return null;
   }
-  function saveLast(){ lsSet('tvweb6_addr', addrEl.value.trim()); }
+  function saveLast(){ lsSet('tvweb7_addr', addrEl.value.trim()); }
 
   function detectType(text, url){
     var clean = url.split('?')[0].toLowerCase();
@@ -235,124 +235,173 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
     return 'Dosya';
   }
 
-  /* ---------- Gelişmiş indirme ---------- */
-  function triggerDownload(url, filename){
-    toast('İndirme hazırlanıyor: ' + (filename || 'dosya'));
-    setStatus('Dosya alınıyor…');
-    try {
-      var xhr = new XMLHttpRequest();
-      xhr.open('GET', url, true);
-      xhr.responseType = 'blob';
-      xhr.timeout = 120000;
-      xhr.onprogress = function(e){
-        if (e.lengthComputable){
-          var pct = Math.round((e.loaded / e.total) * 100);
-          setStatus('İndiriliyor… %' + pct + ' (' + formatBytes(e.loaded) + ' / ' + formatBytes(e.total) + ')');
-        } else {
-          setStatus('İndiriliyor… ' + formatBytes(e.loaded));
-        }
-      };
-      xhr.onload = function(){
-        if (xhr.status >= 200 && xhr.status < 300){
-          try {
-            var blob = xhr.response;
-            var objUrl = URL.createObjectURL(blob);
-            var a = document.createElement('a');
-            a.href = objUrl;
-            a.download = filename || 'dosya';
-            a.style.display = 'none';
-            document.body.appendChild(a);
-            a.click();
-            setTimeout(function(){
-              try { document.body.removeChild(a); } catch(e){}
-              try { URL.revokeObjectURL(objUrl); } catch(e){}
-            }, 1500);
-            setStatus('İndirildi: ' + (filename || 'dosya') + ' (' + formatBytes(blob.size) + ')', false, true);
-            toast('İndirme tamamlandı ✓');
-          } catch(e){
-            fallbackDownload(url, filename);
-          }
-        } else {
-          fallbackDownload(url, filename);
-        }
-      };
-      xhr.onerror = function(){
-        setStatus('Blob indirilemedi, doğrudan deneniyor…', true);
-        fallbackDownload(url, filename);
-      };
-      xhr.ontimeout = function(){
-        setStatus('Zaman aşımı, doğrudan deneniyor…', true);
-        fallbackDownload(url, filename);
-      };
-      xhr.send();
-    } catch(e){
-      fallbackDownload(url, filename);
-    }
-  }
-  function fallbackDownload(url, filename){
-    try {
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = filename || '';
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function(){
-        try { document.body.removeChild(a); } catch(e){}
-      }, 500);
-      setTimeout(function(){
-        try {
-          var w = window.open(url, '_blank');
-          if (!w){
-            toast('Tarayıcı indirmeyi engelledi. Bağlantı kopyalandı.', 4000);
-            copyText(url, 'Bağlantı kopyalandı ✓');
-            setStatus('İndirme engellendi — bağlantı kopyalandı', true);
-          } else {
-            setStatus('Yeni sekmede açıldı — indirme menüsünü kullanın', false, true);
-          }
-        } catch(e){}
-      }, 300);
-    } catch(e){
-      toast('İndirme başlatılamadı', 3000);
-    }
-  }
-
-  /* ---------- Dosya içeriğini kopyala ---------- */
+  /* ---------- Dosya içeriğini kopyala (3 kademeli) ---------- */
   function copyFileContent(url, filename){
     setStatus('Dosya içeriği alınıyor: ' + filename);
     toast('İçerik okunuyor…');
+
+    function done(text){
+      if (!text || !text.length){
+        toast('Dosya boş veya okunamadı', 3000);
+        setStatus('Dosya boş / okunamadı', true);
+        return;
+      }
+      copyText(text, 'İçerik kopyalandı ✓ (' + text.length + ' karakter)');
+      setStatus('Kopyalandı: ' + filename + ' (' + text.length + ' karakter)', false, true);
+    }
+    function fail(reason){
+      toast('İçerik okunamadı: ' + reason, 3500);
+      setStatus('İçerik okunamadı — bağlantı kopyalanıyor', true);
+      copyText(url, 'Dosya bağlantısı kopyalandı — tarayıcıya yapıştırıp açın');
+    }
+
+    // 1) XHR ile dene
     try {
       var xhr = new XMLHttpRequest();
       xhr.open('GET', url, true);
-      xhr.timeout = 30000;
+      xhr.timeout = 20000;
+      try { xhr.overrideMimeType('text/plain; charset=utf-8'); } catch(e){}
       xhr.onreadystatechange = function(){
         if (xhr.readyState === 4){
           if (xhr.status >= 200 && xhr.status < 300){
-            var text = xhr.responseText || '';
-            if (!text){ toast('Dosya boş', 2500); setStatus('Dosya boş', true); return; }
-            copyText(text, 'İçerik kopyalandı ✓ (' + text.length + ' karakter)');
-            setStatus('Kopyalandı: ' + filename + ' (' + text.length + ' karakter)', false, true);
-          } else if (xhr.status === 0){
-            toast('CORS engeli — içerik okunamadı', 3000);
-            setStatus('CORS engeli', true);
-          } else {
-            toast('HTTP ' + xhr.status + ' — okunamadı', 3000);
-            setStatus('Hata: HTTP ' + xhr.status, true);
+            var t = xhr.responseText;
+            if (t && t.length){ done(t); return; }
           }
+          tryFetch();
         }
       };
-      xhr.onerror = function(){
-        toast('Ağ hatası — içerik okunamadı', 3000);
-        setStatus('Ağ hatası', true);
-      };
-      xhr.ontimeout = function(){
-        toast('Zaman aşımı', 3000);
-        setStatus('Zaman aşımı', true);
-      };
+      xhr.onerror = function(){ tryFetch(); };
+      xhr.ontimeout = function(){ tryFetch(); };
       xhr.send();
     } catch(e){
-      toast('İçerik okunamadı: ' + (e.message || e), 3000);
-      setStatus('Hata', true);
+      tryFetch();
+    }
+
+    // 2) fetch ile dene
+    function tryFetch(){
+      if (typeof fetch !== 'function'){ fail('Tarayıcı desteklemiyor'); return; }
+      try {
+        fetch(url, { cache: 'no-store' }).then(function(res){
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        }).then(function(t){
+          if (t && t.length) done(t);
+          else fail('Boş yanıt');
+        }).catch(function(err){
+          fail(err && err.message ? err.message : 'CORS engeli');
+        });
+      } catch(e){
+        fail(e.message || 'Bilinmeyen hata');
+      }
+    }
+  }
+
+  /* ---------- Gelişmiş indirme (4 kademeli) ---------- */
+  function triggerDownload(url, filename){
+    toast('İndirme hazırlanıyor: ' + (filename || 'dosya'));
+    setStatus('Dosya alınıyor…');
+
+    var tried = { blob: false, anchor: false, open: false };
+
+    function finishOk(size){
+      setStatus('İndirildi: ' + (filename || 'dosya') + (size ? ' (' + formatBytes(size) + ')' : ''), false, true);
+      toast('İndirme tamamlandı ✓');
+    }
+    function fallback(reason){
+      if (tried.anchor){ tryOpen(); return; }
+      tried.anchor = true;
+      tryAnchor(reason);
+    }
+    function tryOpen(){
+      if (tried.open){ copyLink(); return; }
+      tried.open = true;
+      try {
+        var w = window.open(url, '_blank');
+        if (w){
+          setStatus('Yeni sekmede açıldı — tarayıcı indirme menüsünü kullanın', false, true);
+          toast('Yeni sekmede açıldı', 2500);
+        } else {
+          copyLink();
+        }
+      } catch(e){ copyLink(); }
+    }
+    function copyLink(){
+      copyText(url, 'Bağlantı kopyalandı ✓ — tarayıcıya yapıştırıp indirin');
+      setStatus('İndirme engellendi — bağlantı kopyalandı', true);
+      toast('Bağlantı kopyalandı', 3000);
+    }
+    function tryAnchor(reason){
+      try {
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename || '';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function(){
+          try { document.body.removeChild(a); } catch(e){}
+        }, 500);
+        setStatus('Doğrudan indirme denendi', false, true);
+        setTimeout(function(){ tryOpen(); }, 700);
+      } catch(e){
+        tryOpen();
+      }
+    }
+
+    // 1) Blob XHR ile dene
+    if (typeof XMLHttpRequest !== 'undefined'){
+      try {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        try { xhr.responseType = 'blob'; } catch(e){}
+        xhr.timeout = 120000;
+        xhr.onprogress = function(e){
+          if (e.lengthComputable){
+            var pct = Math.round((e.loaded / e.total) * 100);
+            setStatus('İndiriliyor… %' + pct + ' (' + formatBytes(e.loaded) + ' / ' + formatBytes(e.total) + ')');
+          } else {
+            setStatus('İndiriliyor… ' + formatBytes(e.loaded));
+          }
+        };
+        xhr.onload = function(){
+          if (xhr.status >= 200 && xhr.status < 300){
+            tried.blob = true;
+            var blob = xhr.response;
+            if (blob && blob.size){
+              try {
+                var objUrl = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = objUrl;
+                a.download = filename || 'dosya';
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function(){
+                  try { document.body.removeChild(a); } catch(e){}
+                  try { URL.revokeObjectURL(objUrl); } catch(e){}
+                }, 1500);
+                finishOk(blob.size);
+                return;
+              } catch(e){
+                fallback('Blob oluşturulamadı');
+                return;
+              }
+            }
+            fallback('Boş blob');
+          } else if (xhr.status === 0){
+            fallback('CORS engeli');
+          } else {
+            fallback('HTTP ' + xhr.status);
+          }
+        };
+        xhr.onerror = function(){ fallback('Ağ hatası / CORS'); };
+        xhr.ontimeout = function(){ fallback('Zaman aşımı'); };
+        xhr.send();
+      } catch(e){
+        fallback(e.message || 'XHR hatası');
+      }
+    } else {
+      fallback('XHR yok');
     }
   }
 
@@ -781,7 +830,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
   function init(){
     buildKeyboard();
     renderEmpty();
-    addrEl.value = lsGet('tvweb6_addr', '');
+    addrEl.value = lsGet('tvweb7_addr', '');
     if (addrEl.value) setStatus('Son adres geri yüklendi — BAĞLAN\'a bas');
 
     $('btnLoad').addEventListener('click', function(){
