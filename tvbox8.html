@@ -64,7 +64,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
 .dir-item .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;direction:ltr;text-align:left;unicode-bidi:plaintext}
 .dir-item .dname{font-weight:700;font-size:1.05rem;color:#e8eef5;word-break:break-all;direction:ltr;text-align:left;unicode-bidi:plaintext}
 .dir-item .dmeta{font-size:.82rem;color:#8fa4b8;word-break:break-all}
-.dir-actions{display:flex;gap:8px;flex-shrink:0}
+.dir-actions{display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap}
 .dir-btn{padding:8px 14px;font-size:.95rem;border-radius:10px;font-weight:700;border:2px solid #2b3d52;background:#1b2736;color:#e8eef5}
 .dir-btn.open{background:#12b886;color:#04231a;border-color:#12b886}
 .dir-btn.dl{background:#4c6ef5;color:#fff;border-color:#4c6ef5}
@@ -230,7 +230,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
 
   function renderEmpty(){
     viewer.className = '';
-    viewer.innerHTML = '<div class="empty">Henüz içerik yüklenmedi.<br>1) Üstteki alana IP:Port (örn. 192.168.1.50:8080) veya tam URL yaz.<br>2) BAĞLAN düğmesine bas.<br>3) Dizin listesinde kumanda ile gez: OK ile klasöre gir, ⬇ İndir ile dosyayı indir. TXT dosyalarında OK basınca içerik indirilip panoya kopyalanır ve ekranda gösterilir.<br>Kumanda: yön tuşlarıyla gez, OK ile seç, Backspace ile üst dizine dön.</div>';
+    viewer.innerHTML = '<div class="empty">Henüz içerik yüklenmedi.<br>1) Üstteki alana IP:Port (örn. 192.168.1.50:8080) veya tam URL yaz.<br>2) BAĞLAN düğmesine bas.<br>3) Dizin listesinde kumanda ile gez: OK ile klasöre gir, İndir ile dosyayı indir. TXT dosyalarında "TXT Oku & Kopyala" ile içerik panoya kopyalanır ve ekranda gösterilir.<br>Kumanda: yön tuşlarıyla gez, OK ile seç, Backspace ile üst dizine dön.</div>';
   }
   function updateToggle(){
     if (!state.text || state.type === 'txt' || state.type === 'dir'){ btnToggleRaw.classList.add('hidden'); return; }
@@ -341,15 +341,25 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
             }
           });
         } else if (isTxtFile(item.name)){
-          /* TXT dosyası: indir + içini oku + panoya kopyala + ekranda göster */
+          /* TXT: Oku & Kopyala + İndir (ayrı butonlar) */
           var txtBtn = document.createElement('button');
           txtBtn.type = 'button'; txtBtn.className = 'dir-btn txt';
-          txtBtn.textContent = '📥 TXT İndir & Kopyala';
+          txtBtn.textContent = '📖 TXT Oku & Kopyala';
           txtBtn.addEventListener('click', function(e){
             e.stopPropagation();
             fetchTxtAndCopy(item.href, item.name);
           });
           actions.appendChild(txtBtn);
+
+          var dlBtn = document.createElement('button');
+          dlBtn.type = 'button'; dlBtn.className = 'dir-btn dl';
+          dlBtn.textContent = '⬇ İndir';
+          dlBtn.addEventListener('click', function(e){
+            e.stopPropagation();
+            robustDownload(item.href, item.name);
+          });
+          actions.appendChild(dlBtn);
+
           row.addEventListener('click', function(){ fetchTxtAndCopy(item.href, item.name); });
           row.addEventListener('keydown', function(e){
             if (e.key === 'Enter' || e.key === ' '){
@@ -358,19 +368,19 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
             }
           });
         } else {
-          var dlBtn = document.createElement('button');
-          dlBtn.type = 'button'; dlBtn.className = 'dir-btn dl';
-          dlBtn.textContent = '⬇ İndir';
-          dlBtn.addEventListener('click', function(e){
+          var dlBtn2 = document.createElement('button');
+          dlBtn2.type = 'button'; dlBtn2.className = 'dir-btn dl';
+          dlBtn2.textContent = '⬇ İndir';
+          dlBtn2.addEventListener('click', function(e){
             e.stopPropagation();
-            triggerDownload(item.href, item.name);
+            robustDownload(item.href, item.name);
           });
-          actions.appendChild(dlBtn);
-          row.addEventListener('click', function(){ triggerDownload(item.href, item.name); });
+          actions.appendChild(dlBtn2);
+          row.addEventListener('click', function(){ robustDownload(item.href, item.name); });
           row.addEventListener('keydown', function(e){
             if (e.key === 'Enter' || e.key === ' '){
               e.preventDefault();
-              triggerDownload(item.href, item.name);
+              robustDownload(item.href, item.name);
             }
           });
         }
@@ -380,48 +390,53 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
     }
   }
 
-  /* Blob tabanlı indirme — TV Box / WebView uyumlu */
-  function triggerDownloadFromBlob(blob, filename){
-    try {
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = filename || 'dosya';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function(){
-        try { document.body.removeChild(a); } catch(e){}
-        try { URL.revokeObjectURL(url); } catch(e){}
-      }, 500);
-      toast('İndirme başlatıldı: ' + (filename || 'dosya'));
-      return true;
-    } catch(e){
-      toast('İndirme başlatılamadı', 3000);
-      return false;
-    }
-  }
-  function triggerDownload(url, filename){
-    /* Önce blob olarak çek, başarısız olursa doğrudan bağlantıya düş */
-    fetchAsBlob(url, function(err, blob){
-      if (!err && blob){
-        triggerDownloadFromBlob(blob, filename);
-      } else {
-        /* Yedek: doğrudan bağlantı */
-        try {
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = filename || '';
-          a.target = '_blank';
-          a.rel = 'noopener';
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function(){ try { document.body.removeChild(a); } catch(e){} }, 100);
-          toast('İndirme başlatıldı: ' + (filename || 'dosya'));
-        } catch(e){
-          toast('İndirme başlatılamadı', 3000);
+  /* ============ İNDİRME: 3 kademeli ============ */
+  function robustDownload(url, filename){
+    setStatus('İndiriliyor: ' + filename);
+    toast('İndiriliyor: ' + filename, 2000);
+
+    /* Kademe 1: fetch ile blob al, blob URL ile indir (en uyumlu) */
+    function stage1(){
+      fetchAsBlob(url, function(err, blob){
+        if (!err && blob){
+          if (triggerBlobDownload(blob, filename)) return;
         }
+        stage2();
+      });
+    }
+    /* Kademe 2: doğrudan a.href = url + download */
+    function stage2(){
+      try {
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename || '';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function(){ try { document.body.removeChild(a); } catch(e){} }, 200);
+        setStatus('İndirme başlatıldı: ' + filename, false, true);
+        toast('İndirme başlatıldı: ' + filename);
+        return;
+      } catch(e){ /* devam */ }
+      stage3();
+    }
+    /* Kademe 3: window.open ile yeni pencerede aç (TV Box dosya yöneticisi yakalar) */
+    function stage3(){
+      try {
+        var w = window.open(url, '_blank');
+        if (w){
+          setStatus('Yeni pencerede açıldı: ' + filename, false, true);
+          toast('Yeni pencerede açıldı — kaydedin');
+        } else {
+          /* son çare: konumu değiştir */
+          window.location.href = url;
+        }
+      } catch(e){
+        setStatus('İndirme başlatılamadı', true);
+        toast('İndirme başlatılamadı', 3000);
       }
-    });
+    }
+    stage1();
   }
   function fetchAsBlob(url, cb){
     try {
@@ -445,15 +460,31 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
       xhr.send();
     } catch(e){ cb(e); }
   }
+  function triggerBlobDownload(blob, filename){
+    try {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename || 'dosya';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        try { document.body.removeChild(a); } catch(e){}
+        try { URL.revokeObjectURL(url); } catch(e){}
+      }, 800);
+      setStatus('İndirme başlatıldı: ' + filename, false, true);
+      toast('İndirme başlatıldı: ' + filename);
+      return true;
+    } catch(e){ return false; }
+  }
 
-  /* Blob'u UTF-8 metne çevir */
+  /* ============ METİN OKUMA: 3 kademeli ============ */
   function blobToText(blob, cb){
     try {
       if (window.FileReader){
         var fr = new FileReader();
         fr.onload = function(){ cb(null, String(fr.result || '')); };
         fr.onerror = function(){
-          /* TextDecoder fallback */
           try {
             blob.arrayBuffer().then(function(buf){
               var dec = new TextDecoder('utf-8');
@@ -470,42 +501,109 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
       }
     } catch(e){ cb(e); }
   }
+  /* Metni 3 kademeli oku: fetch → XHR → iframe */
+  function readText(url, cb){
+    /* Kademe 1: fetch().text() */
+    if (window.fetch){
+      fetch(url, { cache: 'no-store' }).then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      }).then(function(t){
+        cb(null, t || '');
+      }).catch(function(){
+        stage2();
+      });
+    } else {
+      stage2();
+    }
+    /* Kademe 2: XHR responseText */
+    function stage2(){
+      try {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.timeout = 20000;
+        xhr.onreadystatechange = function(){
+          if (xhr.readyState === 4){
+            if (xhr.status >= 200 && xhr.status < 300){
+              cb(null, xhr.responseText || '');
+            } else {
+              stage3(xhr.status === 0 ? new Error('CORS / ağ') : new Error('HTTP ' + xhr.status));
+            }
+          }
+        };
+        xhr.onerror = function(){ stage3(new Error('CORS / ağ')); };
+        xhr.ontimeout = function(){ stage3(new Error('Zaman aşımı')); };
+        xhr.send();
+      } catch(e){ stage3(e); }
+    }
+    /* Kademe 3: gizli iframe (aynı origin ise CORS'u atlar) */
+    function stage3(prevErr){
+      try {
+        var ifr = document.createElement('iframe');
+        ifr.style.position = 'fixed';
+        ifr.style.left = '-9999px';
+        ifr.style.width = '1px';
+        ifr.style.height = '1px';
+        var done = false;
+        ifr.onload = function(){
+          if (done) return;
+          done = true;
+          try {
+            var txt = ifr.contentDocument && ifr.contentDocument.body
+              ? ifr.contentDocument.body.innerText
+              : '';
+            cleanup();
+            if (txt && txt.length) cb(null, txt);
+            else cb(prevErr || new Error('İçerik boş'));
+          } catch(e){
+            cleanup();
+            cb(prevErr || e);
+          }
+        };
+        ifr.onerror = function(){ cleanup(); cb(prevErr || new Error('iframe hatası')); };
+        ifr.src = url;
+        document.body.appendChild(ifr);
+        function cleanup(){
+          try { document.body.removeChild(ifr); } catch(e){}
+        }
+        /* 8 sn güvenlik zaman aşımı */
+        setTimeout(function(){
+          if (!done){ done = true; cleanup(); cb(prevErr || new Error('iframe zaman aşımı')); }
+        }, 8000);
+      } catch(e){ cb(prevErr || e); }
+    }
+  }
 
-  /* TXT dosyasını indir, içeriğini oku, panoya kopyala ve ekranda göster */
+  /* TXT: indir + oku + panoya kopyala + ekranda göster */
   function fetchTxtAndCopy(url, filename){
-    setStatus('TXT indiriliyor…');
-    toast('TXT indiriliyor: ' + filename);
-    fetchAsBlob(url, function(err, blob){
-      if (err || !blob){
-        setStatus('TXT indirilemedi: ' + (err && err.message ? err.message : 'hata'), true);
-        toast('TXT indirilemedi (CORS olabilir)', 3200);
+    setStatus('TXT okunuyor…');
+    toast('TXT okunuyor: ' + filename);
+    readText(url, function(err, text){
+      if (err || text === null || text === undefined){
+        setStatus('TXT okunamadı: ' + (err && err.message ? err.message : 'hata'), true);
+        toast('TXT okunamadı (CORS olabilir)', 3200);
+        /* yine de indirmeyi dene */
+        robustDownload(url, filename);
         return;
       }
-      /* 1) Dosyayı indir */
-      triggerDownloadFromBlob(blob, filename);
-      /* 2) İçeriği oku */
-      blobToText(blob, function(terr, text){
-        if (terr){
-          setStatus('TXT içeriği okunamadı', true);
-          toast('TXT indirildi ama içerik okunamadı', 3200);
-          return;
-        }
-        /* 3) Panoya kopyala */
-        copyText(text, '📋 TXT içeriği panoya kopyalandı ✓');
-        /* 4) Ekranda göster (panoda duran içerik) */
-        state.text = text;
-        state.url = url;
-        state.type = 'txt';
-        state.view = 'raw';
-        state.entries = [];
-        state.dirEntries = [];
-        render();
-        setStatus('TXT indirildi • ' + text.length + ' karakter • panoya kopyalandı ✓', false, true);
-        /* İçerik boşsa uyar */
-        if (!text || !text.trim()){
-          toast('TXT boş görünüyor', 3000);
-        }
-      });
+      if (!text || !text.trim()){
+        setStatus('TXT boş', true);
+        toast('TXT boş görünüyor', 3000);
+        return;
+      }
+      /* Panoya kopyala */
+      copyText(text, '📋 TXT içeriği panoya kopyalandı ✓');
+      /* Ekranda göster */
+      state.text = text;
+      state.url = url;
+      state.type = 'txt';
+      state.view = 'raw';
+      state.entries = [];
+      state.dirEntries = [];
+      render();
+      setStatus('TXT okundu • ' + text.length + ' karakter • panoya kopyalandı ✓', false, true);
+      /* İndirmeyi de başlat */
+      robustDownload(url, filename);
     });
   }
 
@@ -548,7 +646,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
       '<li>Adres doğru mu? Tarayıcı adres çubuğuna doğrudan yazınca açılıyor mu?</li>' +
       '<li>Sunucu açık mı? IP ve port doğru mu?</li>' +
       '<li>TV Box ile sunucu aynı ağda mı?</li>' +
-      '<li>Sunucu CORS izni vermeli (<code>Access-Control-Allow-Origin: *</code>). Aksi hâlde tarayıcı dosyayı okumaz.</li>' +
+      '<li>Sunucu CORS izni vermeli (<code>Access-Control-Allow-Origin: *</code>). Aksi hâlde tarayıcı dizin listesini okuyamaz.</li>' +
       '<li>HTTPS sayfasından HTTP sunucuya bağlanılamaz. Sunucuyu HTTPS yapın veya sayfayı HTTP üzerinden açın.</li>' +
       '</ul>';
     updateToggle();
