@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TV Web Kısayolu v6</title>
+<title>TV Web Kısayolu v7</title>
 <style>
 @charset "utf-8";
 *{box-sizing:border-box}
@@ -31,6 +31,7 @@ button.warn{background:#ffcc00;color:#1a1400;border-color:#ffcc00}
 button.ghost{background:#16202e}
 button.danger{background:#e03131;color:#fff;border-color:#e03131}
 button.big{font-size:1.2rem;padding:16px 26px;border-radius:16px}
+button.blue{background:#4c6ef5;color:#fff;border-color:#4c6ef5}
 
 button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px solid #ffcc00;outline-offset:4px;box-shadow:0 0 0 10px rgba(255,204,0,.18)}
 
@@ -98,7 +99,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
 </head>
 <body>
 <header>
-  <div class="brand">📺 TV Web Kısayolu <span class="ver">v6</span></div>
+  <div class="brand">📺 TV Web Kısayolu <span class="ver">v7</span></div>
   <button id="btnFullscreen" class="ghost">⛶ Tam Ekran</button>
 </header>
 
@@ -137,6 +138,9 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
 <script>
 (function(){
   'use strict';
+  /* Harici TXT görüntüleyici adresi. Değiştirmek istersen burayı düzenle. */
+  var EXTERNAL_TXT_VIEWER = 'https://textfilegenerator.com/open-txt-file/';
+
   var $ = function(id){ return document.getElementById(id); };
   var addrEl = $('addr'), viewer = $('viewer'), statusEl = $('status'),
       toastEl = $('toast'), kbEl = $('keyboard'),
@@ -172,7 +176,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
     if (/^[\w.-]+(:\d+)?(\/.*)?$/.test(s)) return 'http://' + s;
     return null;
   }
-  function saveLast(){ lsSet('tvweb6_addr', addrEl.value.trim()); }
+  function saveLast(){ lsSet('tvweb7_addr', addrEl.value.trim()); }
 
   function detectType(text, url){
     var clean = url.split('?')[0].toLowerCase();
@@ -362,6 +366,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
             }
           });
         } else if (isTxtFile(item.name)){
+          /* TXT: kendi panelimizde aç + harici sitede açma butonu */
           var txtBtn = document.createElement('button');
           txtBtn.type = 'button'; txtBtn.className = 'dir-btn txt';
           txtBtn.textContent = '📖 TXT Aç & Kopyala';
@@ -370,6 +375,16 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
             openTxtPanel(item.href, item.name);
           });
           actions.appendChild(txtBtn);
+
+          var extBtn = document.createElement('button');
+          extBtn.type = 'button'; extBtn.className = 'dir-btn blue';
+          extBtn.textContent = '🌐 Harici Sitede Aç';
+          extBtn.title = 'textfilegenerator.com adresinde aç';
+          extBtn.addEventListener('click', function(e){
+            e.stopPropagation();
+            openExternalTxtViewer();
+          });
+          actions.appendChild(extBtn);
 
           var dlBtn = document.createElement('button');
           dlBtn.type = 'button'; dlBtn.className = 'dir-btn dl';
@@ -410,12 +425,26 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
     }
   }
 
-  /* ============ İNDİRME: 5 kademeli ============ */
+  /* Harici TXT görüntüleyiciyi aç */
+  function openExternalTxtViewer(){
+    try {
+      var w = window.open(EXTERNAL_TXT_VIEWER, '_blank');
+      if (w){
+        toast('🌐 Harici TXT görüntüleyici açıldı — dosyayı seçin');
+      } else {
+        /* popup engellendiyse aynı pencerede aç */
+        window.location.href = EXTERNAL_TXT_VIEWER;
+      }
+    } catch(e){
+      window.location.href = EXTERNAL_TXT_VIEWER;
+    }
+  }
+
+  /* ============ İNDİRME ============ */
   function robustDownload(url, filename){
     setStatus('İndiriliyor: ' + filename);
     toast('İndiriliyor: ' + filename, 2000);
 
-    /* Kademe 1: Gizli iframe src=URL (Content-Disposition: attachment ise indirir, CORS'u atlar) */
     function stage1(){
       try {
         var ifr = document.createElement('iframe');
@@ -431,7 +460,6 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
         return;
       } catch(e){ stage2(); }
     }
-    /* Kademe 2: Gizli form submit (bazı WebView'larda doğal indirme) */
     function stage2(){
       try {
         var f = document.createElement('form');
@@ -448,7 +476,6 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
         return;
       } catch(e){ stage3(); }
     }
-    /* Kademe 3: fetch blob → data URI → a.download */
     function stage3(){
       fetchAsBlob(url, function(err, blob){
         if (!err && blob){
@@ -462,7 +489,6 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
         stage4();
       });
     }
-    /* Kademe 4: a.href = URL + download */
     function stage4(){
       try {
         var a = document.createElement('a');
@@ -474,7 +500,6 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
         return;
       } catch(e){ stage5(); }
     }
-    /* Kademe 5: window.open */
     function stage5(){
       try {
         var w = window.open(url, '_blank');
@@ -539,14 +564,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
     } catch(e){ return false; }
   }
 
-  /* ============ TXT AÇMA PANELİ ============
-     Strateji:
-       1) XHR (text) dene → başarılıysa metin hazır
-       2) fetch (text) dene → başarılıysa metin hazır
-       3) Görünür <iframe> yükle: aynı origin ise içerik okunur; değilse içerik iframe'de görünür,
-          kullanıcı elle seçip kopyalayabilir
-       4) Her durumda textarea içinde içerik gösterilir (elle kopyalama için)
-  */
+  /* ============ TXT AÇMA PANELİ ============ */
   function openTxtPanel(url, filename){
     setStatus('TXT açılıyor…');
     toast('TXT okunuyor: ' + filename);
@@ -555,8 +573,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
     });
   }
   function readTextMultistage(url, cb){
-    /* Kademe 1: XHR text */
-    var tried = 0, done = false;
+    var done = false;
     function finish(err, t){
       if (done) return; done = true;
       cb(err, t);
@@ -617,6 +634,12 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
       });
     });
 
+    var extBtn = document.createElement('button');
+    extBtn.type = 'button'; extBtn.className = 'dir-btn blue';
+    extBtn.textContent = '🌐 Harici Sitede Aç';
+    extBtn.title = 'textfilegenerator.com adresinde aç';
+    extBtn.addEventListener('click', function(){ openExternalTxtViewer(); });
+
     var dlBtn = document.createElement('button');
     dlBtn.type = 'button'; dlBtn.className = 'dir-btn dl';
     dlBtn.textContent = '⬇ İndir';
@@ -632,6 +655,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
 
     head.appendChild(name);
     head.appendChild(copyBtn);
+    head.appendChild(extBtn);
     head.appendChild(dlBtn);
     head.appendChild(closeBtn);
     panel.appendChild(head);
@@ -639,7 +663,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
     var hint = document.createElement('div');
     hint.className = 'txt-hint';
     if (err && !text){
-      hint.textContent = '⚠ İçerik okunamadı (' + (err.message || err) + '). Aşağıdaki alana elle yapıştırabilir veya İndir ile dosyayı kaydedebilirsiniz.';
+      hint.textContent = '⚠ İçerik okunamadı (' + (err.message || err) + '). "🌐 Harici Sitede Aç" ile textfilegenerator.com üzerinden dosyayı seçebilir veya İndir ile kaydedebilirsiniz.';
     } else {
       hint.textContent = 'İçerik otomatik panoya kopyalandı. Aşağıdaki alanda düzenleyebilir veya seçip kopyalayabilirsiniz.';
     }
@@ -654,7 +678,6 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
 
     viewer.appendChild(panel);
 
-    /* Otomatik panoya kopyala */
     if (text && text.length){
       autoCopyToClipboard(text, function(ok){
         if (ok){
@@ -668,14 +691,11 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
       state.text = text; state.url = url; state.type = 'txt'; state.view = 'raw';
       state.entries = []; state.dirEntries = [];
       updateToggle();
-      /* İndirmeyi de başlat */
-      robustDownload(url, filename);
     } else {
       setStatus('TXT içeriği okunamadı', true);
     }
   }
 
-  /* Otomatik pano kopyalama */
   function autoCopyToClipboard(text, cb){
     if (!text){ cb(false); return; }
     function fallback(){
@@ -976,7 +996,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
     if (!els.length) return;
     if (!active || active === document.body){ e.preventDefault(); els[0].focus(); return; }
     if (active.tagName === 'TEXTAREA'){
-      return; /* textarea içinde ok tuşları normal çalışsın */
+      return;
     }
     if (active.tagName === 'INPUT'){
       if (key === 'ArrowLeft' || key === 'ArrowRight'){
@@ -1014,7 +1034,7 @@ button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:6px sol
   function init(){
     buildKeyboard();
     renderEmpty();
-    addrEl.value = lsGet('tvweb6_addr', '');
+    addrEl.value = lsGet('tvweb7_addr', '');
     if (addrEl.value) setStatus('Son adres geri yüklendi — BAĞLAN\'a bas');
 
     $('btnLoad').addEventListener('click', function(){
