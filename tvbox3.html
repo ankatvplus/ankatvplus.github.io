@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TV Web Kısayolu v7</title>
+<title>TV Web Kısayolu v8</title>
 <style>
 @charset "utf-8";
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#0a1016;color:#e8eef5;font-family:"Segoe UI","Noto Sans","DejaVu Sans","Liberation Sans",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 body{padding:18px;max-width:1280px;margin:0 auto}
-button,input{font-family:inherit}
+button,input,textarea{font-family:inherit}
 .hidden{display:none!important}
 header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
 .brand{font-size:clamp(20px,2.6vw,30px);font-weight:800}
@@ -26,7 +26,7 @@ button:active{transform:scale(.97)}
 button.primary{background:#12b886;color:#04231a;border-color:#12b886}
 button.copy{background:#ffcc00;color:#1a1400;border-color:#ffcc00;font-size:clamp(18px,2vw,24px);padding:14px 26px}
 button.ghost{background:#182432}
-button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outline-offset:3px}
+button:focus,input:focus,textarea:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outline-offset:3px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .chips .muted{color:#93a4b8;font-size:.9rem}
 .chip{padding:8px 14px;font-size:.98rem;border-radius:999px;background:#182432;border-color:#2b3d52}
@@ -58,11 +58,11 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #viewer.dir-list{display:flex;flex-direction:column;gap:8px}
 .dir-sum{color:#93a4b8;font-size:.95rem;margin-bottom:4px}
-.dir-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#16222f;border:2px solid #2a3c50;border-radius:12px;padding:10px 14px}
+.dir-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#16222f;border:2px solid #2a3c50;border-radius:12px;padding:10px 14px;overflow:hidden}
 .dir-item .icon{font-size:1.5rem;flex-shrink:0;width:2rem;text-align:center}
-.dir-item .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.dir-item .dname{font-weight:700;font-size:1.05rem;color:#e8eef5;word-break:break-all}
-.dir-item .dmeta{font-size:.82rem;color:#8fa4b8;word-break:break-all}
+.dir-item .info{flex:1;min-width:0;display:flex;flex-direction:row;align-items:center;gap:10px;overflow:hidden}
+.dir-item .dname{font-weight:700;font-size:1.05rem;color:#e8eef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.dir-item .dmeta{font-size:.82rem;color:#8fa4b8;white-space:nowrap;flex-shrink:0}
 .dir-actions{display:flex;gap:8px;flex-shrink:0}
 .dir-btn{padding:8px 14px;font-size:.95rem;border-radius:10px;font-weight:700;border:2px solid #2b3d52;background:#1b2736;color:#e8eef5}
 .dir-btn.open{background:#12b886;color:#04231a;border-color:#12b886}
@@ -70,11 +70,20 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
 .dir-btn.copy{background:#ffcc00;color:#1a1400;border-color:#ffcc00}
 .up-item{background:#1a2836;border-color:#2f465e}
 .up-item .icon{color:#ffcc00}
+#clipboard-panel{margin-top:12px;background:#0b131c;border:2px solid #ffcc00;border-radius:12px;padding:12px 14px;display:none}
+#clipboard-panel.show{display:block}
+#clipboard-panel .cp-title{font-weight:800;color:#ffcc00;margin-bottom:8px;font-size:1.05rem;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#clipboard-panel .cp-title .cp-name{color:#8fd3ff;font-size:.9rem;font-weight:400;word-break:break-all}
+#clipboard-panel textarea{width:100%;min-height:140px;max-height:40vh;background:#121a24;color:#e8eef5;border:2px solid #2b3d52;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:1rem;resize:vertical;outline:none}
+#clipboard-panel .cp-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#clipboard-panel .cp-btn{padding:10px 16px;font-size:.98rem;border-radius:10px;font-weight:700;border:2px solid #2b3d52;background:#1b2736;color:#e8eef5}
+#clipboard-panel .cp-btn.copy{background:#ffcc00;color:#1a1400;border-color:#ffcc00}
+#clipboard-panel .cp-btn.close{background:#182432}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">📺 TV Web Kısayolu <span class="ver">v7</span></div>
+  <div class="brand">📺 TV Web Kısayolu <span class="ver">v8</span></div>
   <button id="btnFullscreen" class="ghost">⛶ Tam Ekran</button>
 </header>
 
@@ -107,6 +116,17 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
 
 <section class="card">
   <div id="viewer" tabindex="0"></div>
+  <div id="clipboard-panel">
+    <div class="cp-title">
+      <span>📋 Pano — Dosya İçeriği</span>
+      <span class="cp-name" id="cpName"></span>
+    </div>
+    <textarea id="cpText" readonly></textarea>
+    <div class="cp-actions">
+      <button type="button" class="cp-btn copy" id="cpCopy">📋 Tümünü Kopyala</button>
+      <button type="button" class="cp-btn close" id="cpClose">✕ Kapat</button>
+    </div>
+  </div>
 </section>
 
 <div id="toast" class="toast"></div>
@@ -117,7 +137,8 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
   var $ = function(id){ return document.getElementById(id); };
   var addrEl = $('addr'), viewer = $('viewer'), statusEl = $('status'),
       toastEl = $('toast'), kbEl = $('keyboard'),
-      btnToggleRaw = $('btnToggleRaw'), btnKeyboard = $('btnKeyboard');
+      btnToggleRaw = $('btnToggleRaw'), btnKeyboard = $('btnKeyboard'),
+      clipPanel = $('clipboard-panel'), cpName = $('cpName'), cpText = $('cpText');
   var state = { text: '', url: '', type: '', view: '', entries: [], dirEntries: [] };
   var lastInput = null;
   var toastTimer = null;
@@ -158,7 +179,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
     if (/^[\w.-]+(:\d+)?(\/.*)?$/.test(s)) return 'http://' + s;
     return null;
   }
-  function saveLast(){ lsSet('tvweb7_addr', addrEl.value.trim()); }
+  function saveLast(){ lsSet('tvweb8_addr', addrEl.value.trim()); }
 
   function detectType(text, url){
     var clean = url.split('?')[0].toLowerCase();
@@ -235,27 +256,27 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
     return 'Dosya';
   }
 
-  /* ---------- Dosya içeriğini kopyala (3 kademeli) ---------- */
-  function copyFileContent(url, filename){
+  /* ---------- Panoda göster ---------- */
+  function showInClipboard(url, filename){
+    cpName.textContent = filename;
+    cpText.value = 'Yükleniyor…';
+    clipPanel.classList.add('show');
     setStatus('Dosya içeriği alınıyor: ' + filename);
-    toast('İçerik okunuyor…');
 
-    function done(text){
-      if (!text || !text.length){
-        toast('Dosya boş veya okunamadı', 3000);
-        setStatus('Dosya boş / okunamadı', true);
-        return;
-      }
-      copyText(text, 'İçerik kopyalandı ✓ (' + text.length + ' karakter)');
-      setStatus('Kopyalandı: ' + filename + ' (' + text.length + ' karakter)', false, true);
+    function show(text){
+      cpText.value = text;
+      setStatus('Panoda gösteriliyor: ' + filename + ' (' + text.length + ' karakter)', false, true);
+      toast('İçerik panoda gösterildi ✓');
+      setTimeout(function(){
+        try { cpText.focus(); cpText.select(); } catch(e){}
+      }, 100);
     }
     function fail(reason){
-      toast('İçerik okunamadı: ' + reason, 3500);
-      setStatus('İçerik okunamadı — bağlantı kopyalanıyor', true);
-      copyText(url, 'Dosya bağlantısı kopyalandı — tarayıcıya yapıştırıp açın');
+      cpText.value = '⚠ İçerik okunamadı: ' + reason + '\n\nDosya bağlantısı:\n' + url + '\n\nBu bağlantıyı kopyalayıp tarayıcı adres çubuğuna yapıştırarak dosyayı açabilirsiniz.';
+      setStatus('İçerik okunamadı — bağlantı panoda', true);
+      toast('İçerik okunamadı, bağlantı gösteriliyor', 3000);
     }
 
-    // 1) XHR ile dene
     try {
       var xhr = new XMLHttpRequest();
       xhr.open('GET', url, true);
@@ -265,7 +286,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
         if (xhr.readyState === 4){
           if (xhr.status >= 200 && xhr.status < 300){
             var t = xhr.responseText;
-            if (t && t.length){ done(t); return; }
+            if (t && t.length){ show(t); return; }
           }
           tryFetch();
         }
@@ -277,7 +298,6 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
       tryFetch();
     }
 
-    // 2) fetch ile dene
     function tryFetch(){
       if (typeof fetch !== 'function'){ fail('Tarayıcı desteklemiyor'); return; }
       try {
@@ -285,7 +305,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
           if (!res.ok) throw new Error('HTTP ' + res.status);
           return res.text();
         }).then(function(t){
-          if (t && t.length) done(t);
+          if (t && t.length) show(t);
           else fail('Boş yanıt');
         }).catch(function(err){
           fail(err && err.message ? err.message : 'CORS engeli');
@@ -296,21 +316,37 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
     }
   }
 
-  /* ---------- Gelişmiş indirme (4 kademeli) ---------- */
+  /* ---------- Dosya içeriğini kopyala ---------- */
+  function copyFileContent(url, filename){
+    showInClipboard(url, filename);
+    setTimeout(function(){
+      var t = cpText.value;
+      if (t && t.indexOf('⚠') !== 0 && t !== 'Yükleniyor…'){
+        copyText(t, 'İçerik kopyalandı ✓');
+      }
+    }, 1500);
+  }
+
+  /* ---------- İndirme ---------- */
   function triggerDownload(url, filename){
+    var ext = (filename.split('.').pop() || '').toLowerCase();
+    if (/^(txt|m3u|m3u8|json|xml|html?|css|js|md|csv|srt|vtt|log|ini|cfg)$/.test(ext)){
+      toast('Metin dosyası — panoda gösteriliyor', 2000);
+      showInClipboard(url, filename);
+    }
+
     toast('İndirme hazırlanıyor: ' + (filename || 'dosya'));
     setStatus('Dosya alınıyor…');
-
     var tried = { blob: false, anchor: false, open: false };
 
     function finishOk(size){
       setStatus('İndirildi: ' + (filename || 'dosya') + (size ? ' (' + formatBytes(size) + ')' : ''), false, true);
       toast('İndirme tamamlandı ✓');
     }
-    function fallback(reason){
+    function fallback(){
       if (tried.anchor){ tryOpen(); return; }
       tried.anchor = true;
-      tryAnchor(reason);
+      tryAnchor();
     }
     function tryOpen(){
       if (tried.open){ copyLink(); return; }
@@ -330,7 +366,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
       setStatus('İndirme engellendi — bağlantı kopyalandı', true);
       toast('Bağlantı kopyalandı', 3000);
     }
-    function tryAnchor(reason){
+    function tryAnchor(){
       try {
         var a = document.createElement('a');
         a.href = url;
@@ -338,17 +374,12 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
         a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
-        setTimeout(function(){
-          try { document.body.removeChild(a); } catch(e){}
-        }, 500);
+        setTimeout(function(){ try { document.body.removeChild(a); } catch(e){} }, 500);
         setStatus('Doğrudan indirme denendi', false, true);
         setTimeout(function(){ tryOpen(); }, 700);
-      } catch(e){
-        tryOpen();
-      }
+      } catch(e){ tryOpen(); }
     }
 
-    // 1) Blob XHR ile dene
     if (typeof XMLHttpRequest !== 'undefined'){
       try {
         var xhr = new XMLHttpRequest();
@@ -382,32 +413,22 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
                 }, 1500);
                 finishOk(blob.size);
                 return;
-              } catch(e){
-                fallback('Blob oluşturulamadı');
-                return;
-              }
+              } catch(e){ fallback(); return; }
             }
-            fallback('Boş blob');
-          } else if (xhr.status === 0){
-            fallback('CORS engeli');
-          } else {
-            fallback('HTTP ' + xhr.status);
-          }
+            fallback();
+          } else if (xhr.status === 0){ fallback(); }
+          else { fallback(); }
         };
-        xhr.onerror = function(){ fallback('Ağ hatası / CORS'); };
-        xhr.ontimeout = function(){ fallback('Zaman aşımı'); };
+        xhr.onerror = function(){ fallback(); };
+        xhr.ontimeout = function(){ fallback(); };
         xhr.send();
-      } catch(e){
-        fallback(e.message || 'XHR hatası');
-      }
-    } else {
-      fallback('XHR yok');
-    }
+      } catch(e){ fallback(); }
+    } else { fallback(); }
   }
 
   function renderEmpty(){
     viewer.className = '';
-    viewer.innerHTML = '<div class="empty">Henüz içerik yüklenmedi.<br>1) Üstteki alana IP:Port (örn. 192.168.1.50:8080) veya tam URL yaz.<br>2) BAĞLAN düğmesine bas.<br>3) Dizin listesinde kumanda ile gez: OK ile klasöre gir, ⬇ İndir ile dosyayı indir, 📋 Kopyala ile metin dosyasının içeriğini kopyala.<br>Kumanda: yön tuşlarıyla gez, OK ile seç, Backspace ile üst dizine dön.</div>';
+    viewer.innerHTML = '<div class="empty">Henüz içerik yüklenmedi.<br>1) Üstteki alana IP:Port (örn. 192.168.1.50:8080) veya tam URL yaz.<br>2) BAĞLAN düğmesine bas.<br>3) Dizin listesinde kumanda ile gez: OK ile klasöre gir, ⬇ İndir ile dosyayı indir, 👁 Panoda Göster ile metin dosyasının içeriğini gör.<br>Kumanda: yön tuşlarıyla gez, OK ile seç, Backspace ile üst dizine dön.</div>';
   }
   function updateToggle(){
     if (!state.text || state.type === 'txt' || state.type === 'dir'){ btnToggleRaw.classList.add('hidden'); return; }
@@ -452,7 +473,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
     viewer.className = 'dir-list';
     var sum = document.createElement('div');
     sum.className = 'dir-sum';
-    sum.textContent = state.dirEntries.length + ' öğe • OK ile aç / indir • 📋 ile içerik kopyala • Backspace ile üst dizine dön';
+    sum.textContent = state.dirEntries.length + ' öğe • OK ile aç / indir • 👁 ile içerik gör • Backspace ile üst dizine dön';
     viewer.appendChild(sum);
 
     var base = state.url;
@@ -519,15 +540,15 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
           actions.appendChild(dlBtn);
 
           if (isTextFile(item.name)){
-            var copyBtn = document.createElement('button');
-            copyBtn.type = 'button'; copyBtn.className = 'dir-btn copy';
-            copyBtn.textContent = '📋 Kopyala';
-            copyBtn.addEventListener('click', function(e){
+            var showBtn = document.createElement('button');
+            showBtn.type = 'button'; showBtn.className = 'dir-btn copy';
+            showBtn.textContent = '👁 Panoda Göster';
+            showBtn.addEventListener('click', function(e){
               e.stopPropagation();
               e.preventDefault();
-              copyFileContent(item.href, item.name);
+              showInClipboard(item.href, item.name);
             });
-            actions.appendChild(copyBtn);
+            actions.appendChild(showBtn);
           }
 
           row.addEventListener('click', function(e){
@@ -700,7 +721,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
   });
 
   document.addEventListener('focusin', function(e){
-    if (e.target && e.target.tagName === 'INPUT') lastInput = e.target;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) lastInput = e.target;
   });
   addrEl.addEventListener('keydown', function(e){
     if (e.key === 'Enter'){ e.preventDefault(); $('btnLoad').click(); }
@@ -723,7 +744,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
   });
 
   function visibleFocusables(){
-    var all = document.querySelectorAll('button, input, [tabindex="0"], a[href]');
+    var all = document.querySelectorAll('button, input, textarea, [tabindex="0"], a[href]');
     var out = [];
     for (var i = 0; i < all.length; i++){
       var el = all[i];
@@ -768,7 +789,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
     var active = document.activeElement;
 
     if ((key === 'Backspace' || key === 'Escape') && state.type === 'dir'){
-      if (active && active.tagName === 'INPUT') return;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
       e.preventDefault();
       try {
         var u = new URL(state.url);
@@ -794,7 +815,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
     var els = visibleFocusables();
     if (!els.length) return;
     if (!active || active === document.body){ e.preventDefault(); els[0].focus(); return; }
-    if (active.tagName === 'INPUT'){
+    if (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'){
       if (key === 'ArrowLeft' || key === 'ArrowRight'){
         var pos = (typeof active.selectionStart === 'number') ? active.selectionStart : 0;
         var end = (typeof active.selectionEnd === 'number') ? active.selectionEnd : pos;
@@ -830,7 +851,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
   function init(){
     buildKeyboard();
     renderEmpty();
-    addrEl.value = lsGet('tvweb7_addr', '');
+    addrEl.value = lsGet('tvweb8_addr', '');
     if (addrEl.value) setStatus('Son adres geri yüklendi — BAĞLAN\'a bas');
 
     $('btnLoad').addEventListener('click', function(){
@@ -852,6 +873,7 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
     $('btnClear').addEventListener('click', function(){
       state = { text: '', url: '', type: '', view: '', entries: [], dirEntries: [] };
       renderEmpty(); updateToggle(); setStatus('Temizlendi');
+      clipPanel.classList.remove('show');
     });
     btnToggleRaw.addEventListener('click', function(){
       if (!state.text || state.type === 'txt' || state.type === 'dir') return;
@@ -867,6 +889,21 @@ button:focus,input:focus,[tabindex]:focus,a:focus{outline:5px solid #ffcc00;outl
         addrEl.value = val;
         addrEl.focus();
         try { addrEl.setSelectionRange(val.length, val.length); } catch(e){}
+      });
+    }
+
+    var cpCopy = $('cpCopy');
+    var cpClose = $('cpClose');
+    if (cpCopy){
+      cpCopy.addEventListener('click', function(){
+        var t = cpText.value;
+        if (!t){ toast('Kopyalanacak içerik yok'); return; }
+        copyText(t, 'Pano içeriği kopyalandı ✓');
+      });
+    }
+    if (cpClose){
+      cpClose.addEventListener('click', function(){
+        clipPanel.classList.remove('show');
       });
     }
   }
